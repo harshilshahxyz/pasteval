@@ -18,7 +18,7 @@ private.
 Pasteval needs Python 3.11 or newer. Install it from source:
 
 ```bash
-git clone <this repository>
+git clone https://github.com/harshilshahxyz/pasteval.git
 cd pasteval
 pip install -e .
 ```
