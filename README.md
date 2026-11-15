@@ -6,6 +6,8 @@ text before you paste it into an AI tool or any other external service.
 It runs entirely on your computer. No account, no API key, no network access,
 and no dependencies beyond Python itself.
 
+![Pasteval scope: what it detects, what it always guarantees, and what is out of scope](https://raw.githubusercontent.com/harshilshahxyz/pasteval/main/docs/scope.svg)
+
 ## Why use it
 
 When you paste a log, an email, or a config snippet into a chatbot, it is easy
@@ -15,12 +17,16 @@ private.
 
 ## Install
 
-Pasteval needs Python 3.11 or newer. Install it from source:
+Pasteval needs Python 3.11 or newer.
 
 ```bash
-git clone https://github.com/harshilshahxyz/pasteval.git
-cd pasteval
-pip install -e .
+pip install pasteval
+```
+
+Or, to keep it separate from your other Python packages:
+
+```bash
+pipx install pasteval
 ```
 
 ## Usage
@@ -62,7 +68,9 @@ Input:
 ```text
 Hi, I'm Alex.
 My email is alex@example.com.
-Please copy sam@example.com, and reply to alex@example.com.
+My GitHub token is ghp_EXAMPLEexampleEXAMPLEexampleEXAMPLE1.
+The app connects with postgres://app:hunter2@db.example.com/shop
+and DB_PASSWORD=hunter2 does not work. Reply to alex@example.com.
 ```
 
 Output:
@@ -70,23 +78,51 @@ Output:
 ```text
 Hi, I'm Alex.
 My email is [EMAIL_1].
-Please copy [EMAIL_2], and reply to [EMAIL_1].
+My GitHub token is [GITHUB_TOKEN_1].
+The app connects with postgres://app:[SECRET_1]@db.example.com/shop
+and DB_PASSWORD=[SECRET_1] does not work. Reply to [EMAIL_1].
 ```
 
 The same value always gets the same placeholder, so the text still makes sense.
+(All values above are made-up examples.)
 
 ## What is redacted
 
-| Type | Placeholder |
-|---|---|
-| Email addresses | `[EMAIL_1]`, `[EMAIL_2]`, ... |
+| Type | Placeholder | What is recognized |
+|---|---|---|
+| Email addresses | `[EMAIL_1]` | Standard addresses such as `name@example.com` |
+| GitHub tokens | `[GITHUB_TOKEN_1]` | Tokens starting with `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` or `github_pat_` |
+| Private keys | `[PRIVATE_KEY_1]` | `-----BEGIN ... PRIVATE KEY-----` blocks |
+| Secrets in context | `[SECRET_1]` | See below |
+
+### Secrets in context
+
+Some secrets have no recognizable shape, so Pasteval looks at what surrounds
+them. It needs two signals: a secret-looking label and a secret-looking value.
+
+| Where | Example | Result |
+|---|---|---|
+| After a label ending in `password`, `passwd`, `passphrase`, `secret`, `token`, `api_key`, `access_key`, `secret_key` or `private_key` | `DB_PASSWORD=hunter2xyz` | `DB_PASSWORD=[SECRET_1]` |
+| The same, in quotes | `"api_key": "abcdef"` | `"api_key": "[SECRET_1]"` |
+| After `Bearer` | `Authorization: Bearer eyJhbGci...` | `Authorization: Bearer [SECRET_1]` |
+| A password inside a URL | `postgres://app:hunter2@host/db` | `postgres://app:[SECRET_1]@host/db` |
+
+Once a value has been recognized as a secret this way, every other place it
+appears on its own is redacted too (for values of 6 characters or more).
+
+To avoid redacting ordinary text and code, an unquoted value must be at least
+8 characters and contain a digit; a quoted value must be at least 6 characters
+with no spaces. So `password: see the wiki` and `password = get_password()`
+are left alone, and so is an unquoted all-letter password such as
+`PASSWORD=correcthorse`.
 
 ## Security limitations
 
 Pasteval reduces the risk of accidental sharing. It does not guarantee it.
 
 - It can miss things (false negatives). Anything not listed above is left as
-  it is, including names, postal addresses, passwords, and API keys.
+  it is, including names, postal addresses, phone numbers, IP addresses, and
+  any password or key that appears without one of the labels above.
 - Email addresses containing non-English characters are not detected.
 - It can occasionally redact something harmless (false positives).
 - Text you paste into a terminal may remain in the terminal's scrollback.
@@ -99,6 +135,10 @@ and no text at all.
 ## Development
 
 ```bash
+git clone https://github.com/harshilshahxyz/pasteval.git
+cd pasteval
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 ```

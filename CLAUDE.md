@@ -5,6 +5,8 @@ sensitive information from text before the user pastes it into AI tools or
 other external services.
 
 - Homepage: https://pasteval.com
+- Repository: https://github.com/harshilshahxyz/pasteval
+- PyPI: https://pypi.org/project/pasteval/ (0.0.1 published 2026-11-15)
 - License: MIT
 - Python: 3.11+
 - Runtime dependencies: none (standard library only). pytest is a dev dependency.
@@ -47,9 +49,9 @@ pasteval --version
 
 ## Status
 
-Stage 1 is done: the full pipeline, CLI, tests and packaging exist, with the
-EMAIL rule only. Remaining stages add one rule type each, in this order:
-GitHub tokens, API keys, IPv4, phone numbers.
+Published: EMAIL (0.0.1). Built: GITHUB_TOKEN (0.0.2), then PRIVATE_KEY and
+the context-based SECRET rules (0.0.3). Remaining, one stage each: prefix-based
+API keys, IPv4, phone numbers.
 
 ## Detection rules (MVP)
 
@@ -59,10 +61,28 @@ not be redacted without clear evidence. Unrecognized text is left unchanged.
 | Type | Placeholder | What counts |
 |---|---|---|
 | Email | `[EMAIL_n]` | Standard `local@domain.tld` addresses. |
-| GitHub token | `[GITHUB_TOKEN_n]` | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` followed by at least 36 characters from `[A-Za-z0-9_]`; `github_pat_` followed by at least 82 such characters. Set a minimum length only, never an exact one: GitHub is lengthening its tokens and tells integrators to accept up to 255 characters. |
+| GitHub token | `[GITHUB_TOKEN_n]` | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` followed by at least 36 characters from `[A-Za-z0-9._-]`, not ending in a dot; `github_pat_` followed by at least 82 characters from `[A-Za-z0-9_]`. Minimum length only, never an exact or maximum one: since 2026 `ghs_` tokens are about 520-character JWTs containing dots and hyphens, and GitHub's recommended pattern is `ghs_[A-Za-z0-9\.\-_]{36,}`. |
 | API key | `[API_KEY_n]` | Prefix-identified secrets only. AWS access key IDs: `AKIA` or `ASIA` + 16 uppercase letters/digits. Stripe: `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `sk_org_` (not `pk_` publishable keys, which are public). Slack: `xoxb-`, `xoxp-`, `xoxa-`, `xapp-`, `xoxe-`, and rotated tokens starting `xoxe.xoxb-`, `xoxe.xoxp-`, `xoxe.xapp-`. Google: `AIza` + 35 characters from `[A-Za-z0-9_-]`. OpenAI: `sk-`, `sk-proj-`, `sk-svcacct-`, `sk-admin-`; Anthropic: `sk-ant-`; each followed by at least 20 characters from `[A-Za-z0-9_-]`. No entropy-based guessing. |
 | IPv4 | `[IP_ADDRESS_n]` | Four octets, each 0-255, not embedded in a longer dotted number. All ranges are redacted, including private and loopback. |
 | Phone | `[PHONE_n]` | Numbers starting with `+` and a country code, or US-style numbers with separators such as `(555) 010-1234` or `555-010-1234`. Never bare digit runs. |
+
+Implemented beyond the table above (see `rules.py` and the README for the
+exact conditions):
+
+- `[PRIVATE_KEY_n]`: `-----BEGIN ... PRIVATE KEY-----` blocks, including
+  truncated ones.
+- `[SECRET_n]`: context rules. A rule whose pattern has a group named `value`
+  redacts only that group. They follow the "two signals" principle: a
+  secret-looking label AND a secret-looking value. Covers `label=value` /
+  `label: value` (quoted or unquoted), `Bearer <token>`, and
+  `scheme://user:password@host`. Every false-positive guard in
+  `tests/test_context.py` is deliberate; do not loosen one without a test.
+- Learned secrets: a value found by a context rule (6+ characters) is then
+  redacted everywhere it appears as a standalone token, with the same
+  placeholder. This lives in `detector.py`, not in a rule.
+- Every new pattern must be checked against large awkward input (long runs of
+  one character). A regex that starts with an unanchored `[...]*` is
+  quadratic; anchor it with a lookbehind. See `test_awkward_large_input_stays_fast`.
 
 Prefixes above were checked against vendor documentation in November 2026.
 Formats change: re-check the vendor docs when writing each pattern and note
@@ -79,9 +99,11 @@ Known, accepted limitations (document them in the README):
 - Numbering is per type, starting at 1, in order of first appearance.
 - Identical values get the same placeholder; distinct values get different
   ones. Emails compare case-insensitively; all other types compare exactly.
-- Overlaps: the match that starts earliest wins; on a tie the longest wins;
-  on a further tie the rule listed first in `rules.py` wins. Dropped matches
-  do not consume a placeholder number.
+- Overlaps: the match that starts earliest wins; when two matches start at
+  the same position, the rule listed first in `rules.py` wins. `RULES` is
+  therefore a priority list: specific secrets first, EMAIL last, so the token
+  in `https://<token>@github.com` is labelled a token rather than an email.
+  Dropped matches do not consume a placeholder number.
 - Output is deterministic: same input, same output.
 - There is no un-redact feature and no mapping is stored anywhere.
 
@@ -107,14 +129,16 @@ pasteval/
 └── tests/
     ├── test_detector.py
     ├── test_redactor.py
-    └── test_cli.py
+    ├── test_cli.py
+    └── test_context.py  # context rules: SECRET, PRIVATE_KEY
 ```
 
 - Detection and redaction must not import from `cli.py`.
 - Adding a detection type should mean adding one entry to `rules.py` plus tests.
 - `pyproject.toml` defines the `pasteval` console script, the MIT license,
-  and `https://pasteval.com` as the homepage. Keep it ready for PyPI, but do
-  not publish without being asked.
+  and `https://pasteval.com` as the homepage. The package is on PyPI; a
+  published version number can never be reused, so bump `__version__` for
+  every release, and do not publish without being asked.
 - Simplify this layout if you can justify it.
 
 ## Security requirements
@@ -156,6 +180,8 @@ Concise and beginner-friendly, covering only what the CLI does today:
 what it does, why use it, install, usage, an input/output example, supported
 types, security limitations, development and testing.
 
-- Until the package is published, installation is from source
-  (`pip install -e .` or `pipx install .`). Do not write `pip install pasteval`.
+- Installation is `pip install pasteval` or `pipx install pasteval`. The
+  from-source steps belong in the Development section.
 - Do not mention future interfaces or integrations.
+- The scope diagram at the top (`docs/scope.svg`) is the one place planned
+  detection types are shown. Update its status pills when a type ships.

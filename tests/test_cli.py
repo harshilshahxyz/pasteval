@@ -113,3 +113,12 @@ def test_redaction_failure_prints_no_original_text(monkeypatch, capsysbinary) ->
     assert captured.out == b""
     assert b"alex" not in captured.err
     assert b"redaction failed" in captured.err
+
+
+def test_github_token_never_appears_on_either_stream() -> None:
+    token = "ghp_" + "a1B2" * 9
+    result = run(stdin=f"token={token}\n".encode())
+    assert result.returncode == 0
+    assert result.stdout == b"token=[GITHUB_TOKEN_1]\n"
+    assert token.encode() not in result.stderr
+    assert b"1 GITHUB_TOKEN" in result.stderr
