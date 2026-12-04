@@ -122,3 +122,28 @@ def test_github_token_never_appears_on_either_stream() -> None:
     assert result.stdout == b"token=[GITHUB_TOKEN_1]\n"
     assert token.encode() not in result.stderr
     assert b"1 GITHUB_TOKEN" in result.stderr
+
+
+def test_text_given_as_arguments_is_redacted() -> None:
+    result = run("mail", "alex@example.com", "DB_PASSWORD=hunter2xyz")
+    assert result.returncode == 0
+    assert result.stdout == b"mail [EMAIL_1] DB_PASSWORD=[SECRET_1]\n"
+    assert b"alex@example.com" not in result.stderr
+
+
+def test_one_quoted_argument_keeps_its_spacing() -> None:
+    result = run("mail  alex@example.com")
+    assert result.stdout == b"mail  [EMAIL_1]\n"
+
+
+def test_text_arguments_win_over_stdin() -> None:
+    result = run("hello", stdin=b"sam@example.com\n")
+    assert result.stdout == b"hello\n"
+
+
+def test_text_and_file_together_is_a_usage_error(tmp_path: Path) -> None:
+    path = tmp_path / "notes.txt"
+    path.write_text("sam@example.com\n", encoding="utf-8")
+    result = run("hello", "--file", str(path))
+    assert result.returncode == 2
+    assert result.stdout == b""

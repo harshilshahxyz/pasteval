@@ -33,11 +33,14 @@ Both goals point the same way: small, readable, correct, well tested.
 ```bash
 pasteval                  # read stdin (interactive paste or pipe)
 pasteval --file notes.txt # read a UTF-8 file
+pasteval some text here   # redact the arguments, joined by spaces, plus "\n"
 pasteval --help
 pasteval --version
 ```
 
 - Use `argparse`. There are no subcommands: the command is just `pasteval`.
+- Text arguments replace stdin. Text together with `--file` is a usage error.
+  The README must warn that arguments are kept in shell history.
 - Sanitized text goes to stdout. Everything else goes to stderr.
 - When stdin is a terminal, print a short hint on stderr explaining how to
   finish input (Ctrl+D on macOS/Linux, Ctrl+Z then Enter on Windows).
