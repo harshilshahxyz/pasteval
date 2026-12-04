@@ -23,9 +23,16 @@ def build_parser() -> argparse.ArgumentParser:
         prog="pasteval",
         description=(
             "Redact sensitive information from text before sharing it. "
-            "Reads standard input (paste or pipe) unless --file is given, "
-            "and prints the redacted text to standard output."
+            "Reads standard input (paste or pipe) unless text or --file is "
+            "given, and prints the redacted text to standard output."
         ),
+    )
+    parser.add_argument(
+        "text",
+        nargs="*",
+        metavar="TEXT",
+        help="text to redact, instead of standard input (it stays in your "
+        "shell history, so prefer a pipe or --file for real secrets)",
     )
     parser.add_argument(
         "--file",
@@ -39,12 +46,16 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _read_input(file: Path | None) -> str:
-    """Read all input as UTF-8.
+def _read_input(words: Sequence[str], file: Path | None) -> str:
+    """Return the text to redact: command-line words, a file, or stdin.
 
-    We read bytes and decode them ourselves so line endings (\\n or \\r\\n)
-    arrive exactly as they were written.
+    Words are joined with single spaces (the shell has already split them)
+    and end with a newline, so the output sits on its own line. For files and
+    stdin we read bytes and decode them ourselves so line endings (\\n or
+    \\r\\n) arrive exactly as they were written.
     """
+    if words:
+        return " ".join(words) + "\n"
     if file is not None:
         return file.read_bytes().decode("utf-8")
     if sys.stdin.isatty():
@@ -67,12 +78,15 @@ def _summary(result: RedactionResult) -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.text and args.file:
+        parser.error("give either text or --file, not both")
 
     # Error messages below are fixed strings. They never include the
     # exception text or any input, so they cannot leak what the user pasted.
     try:
-        text = _read_input(args.file)
+        text = _read_input(args.text, args.file)
     except UnicodeDecodeError:
         print("pasteval: error: input is not valid UTF-8 text.", file=sys.stderr)
         return EXIT_ERROR

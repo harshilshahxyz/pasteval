@@ -44,6 +44,15 @@ Pipe text in:
 cat notes.txt | pasteval
 ```
 
+Give the text directly, for a quick check:
+
+```bash
+pasteval "Mail alex@example.com about DB_PASSWORD=hunter2xyz"
+```
+
+Text typed this way is saved in your shell history, and the shell may change
+characters such as `$` and `!`. For anything real, pipe it in or use `--file`.
+
 Read a file:
 
 ```bash
