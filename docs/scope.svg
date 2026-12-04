@@ -58,8 +58,8 @@
   <text x="321" y="478" font-size="12" font-weight="600" text-anchor="middle" fill="#166534">Shipped 0.0.3</text>
   <line x1="84" y1="491" x2="376" y2="491" stroke="#E5E7EB" stroke-width="1"/>
   <text x="84" y="514" font-size="15" fill="#111827">API keys</text>
-  <rect x="266" y="497" width="110" height="24" rx="12" fill="#F3F4F6"/>
-  <text x="321" y="514" font-size="12" font-weight="600" text-anchor="middle" fill="#4B5563">Planned</text>
+  <rect x="266" y="497" width="110" height="24" rx="12" fill="#DCFCE7"/>
+  <text x="321" y="514" font-size="12" font-weight="600" text-anchor="middle" fill="#166534">Shipped 0.0.4</text>
   <line x1="84" y1="527" x2="376" y2="527" stroke="#E5E7EB" stroke-width="1"/>
   <text x="84" y="550" font-size="15" fill="#111827">IPv4 addresses</text>
   <rect x="266" y="533" width="110" height="24" rx="12" fill="#F3F4F6"/>

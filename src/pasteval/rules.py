@@ -90,6 +90,45 @@ GITHUB_TOKEN = Rule(name="GITHUB_TOKEN", pattern=_GITHUB_TOKEN_PATTERN)
 
 
 # --------------------------------------------------------------------------
+# API keys recognized by a vendor prefix. Only prefix-identified secrets: no
+# entropy guessing. Prefixes were checked against vendor documentation in
+# November 2026; lengths are minimums, because vendors change them.
+#   AWS:       https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html
+#   Stripe:    https://docs.stripe.com/keys
+#   Slack:     https://docs.slack.dev/authentication/tokens
+#   Google:    https://cloud.google.com/docs/authentication/api-keys
+#   OpenAI:    https://platform.openai.com/docs/api-reference/authentication
+#   Anthropic: https://docs.claude.com/en/api/overview
+#
+#   - AWS access key IDs: AKIA or ASIA + exactly 16 upper-case letters/digits.
+#   - Stripe secret and restricted keys: sk_live_, sk_test_, rk_live_,
+#     rk_test_, sk_org_. Publishable pk_ keys are public, so they are left.
+#   - Slack: xoxb-, xoxp-, xoxa-, xoxe-, xapp-, and rotated tokens that start
+#     with "xoxe." (for example xoxe.xoxb-).
+#   - Google: AIza + exactly 35 characters.
+#   - OpenAI and Anthropic: sk- followed by 20+ characters, which also covers
+#     sk-proj-, sk-svcacct-, sk-admin- and sk-ant-. The value must contain a
+#     digit, so a hyphenated phrase such as "sk-learn-style-estimator-names"
+#     is not mistaken for a key.
+_API_KEY_PATTERN = re.compile(
+    r"(?<![A-Za-z0-9_-])"                                 # not mid-word
+    r"(?:"
+    r"(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])"
+    r"|"
+    r"(?:[sr]k_(?:live|test)|sk_org)_[A-Za-z0-9_]{15,}[A-Za-z0-9]"
+    r"|"
+    r"(?:xoxe\.)?(?:xox[bpae]|xapp)-[A-Za-z0-9-]{19,}[A-Za-z0-9]"
+    r"|"
+    r"AIza[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])"
+    r"|"
+    r"sk-(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{19,}[A-Za-z0-9]"
+    r")"
+)
+
+API_KEY = Rule(name="API_KEY", pattern=_API_KEY_PATTERN)
+
+
+# --------------------------------------------------------------------------
 # Private key blocks ("-----BEGIN ... PRIVATE KEY-----"). The whole block is
 # replaced. If the END line is missing (a truncated paste), the BEGIN line and
 # the base64 lines directly after it are still redacted. The search for the
@@ -180,6 +219,7 @@ _SECRET_URL_PASSWORD = Rule(
 RULES: tuple[Rule, ...] = (
     PRIVATE_KEY,
     GITHUB_TOKEN,
+    API_KEY,
     _SECRET_URL_PASSWORD,
     _SECRET_BEARER,
     _SECRET_QUOTED,
