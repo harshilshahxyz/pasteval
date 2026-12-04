@@ -6,7 +6,7 @@ other external services.
 
 - Homepage: https://pasteval.com
 - Repository: https://github.com/harshilshahxyz/pasteval
-- PyPI: https://pypi.org/project/pasteval/ (0.0.1 published 2026-11-15)
+- PyPI: https://pypi.org/project/pasteval/ (0.0.3 published 2026-12-03)
 - License: MIT
 - Python: 3.11+
 - Runtime dependencies: none (standard library only). pytest is a dev dependency.
@@ -49,9 +49,9 @@ pasteval --version
 
 ## Status
 
-Published: EMAIL (0.0.1). Built: GITHUB_TOKEN (0.0.2), then PRIVATE_KEY and
-the context-based SECRET rules (0.0.3). Remaining, one stage each: prefix-based
-API keys, IPv4, phone numbers.
+Published: EMAIL (0.0.1), then GITHUB_TOKEN, PRIVATE_KEY and the context-based
+SECRET rules (0.0.3; 0.0.2 was never published on its own). Built: prefix-based
+API keys (0.0.4). Remaining, one stage each: IPv4, phone numbers.
 
 ## Detection rules (MVP)
 

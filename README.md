@@ -92,6 +92,7 @@ The same value always gets the same placeholder, so the text still makes sense.
 |---|---|---|
 | Email addresses | `[EMAIL_1]` | Standard addresses such as `name@example.com` |
 | GitHub tokens | `[GITHUB_TOKEN_1]` | Tokens starting with `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` or `github_pat_` |
+| API keys | `[API_KEY_1]` | Keys with a known prefix: AWS access key IDs (`AKIA`, `ASIA`), Stripe secret and restricted keys (`sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `sk_org_`), Slack tokens (`xoxb-`, `xoxp-`, `xoxa-`, `xoxe-`, `xapp-`), Google API keys (`AIza`), and OpenAI and Anthropic keys (`sk-`, including `sk-proj-` and `sk-ant-`) |
 | Private keys | `[PRIVATE_KEY_1]` | `-----BEGIN ... PRIVATE KEY-----` blocks |
 | Secrets in context | `[SECRET_1]` | See below |
 
@@ -122,7 +123,10 @@ Pasteval reduces the risk of accidental sharing. It does not guarantee it.
 
 - It can miss things (false negatives). Anything not listed above is left as
   it is, including names, postal addresses, phone numbers, IP addresses, and
-  any password or key that appears without one of the labels above.
+  any password or key that has neither a known prefix nor one of the labels
+  above. An AWS secret access key is only caught next to a label such as
+  `aws_secret_access_key=`; Stripe publishable (`pk_`) keys are public and
+  are left as they are.
 - Email addresses containing non-English characters are not detected.
 - It can occasionally redact something harmless (false positives).
 - Text you paste into a terminal may remain in the terminal's scrollback.
